@@ -1,0 +1,9 @@
+{
+  "name": "game-dev-skills",
+  "description": "Skills that teach AI coding agents how to make games that look and feel right. Starts with character animation.",
+  "version": "0.1.0",
+  "author": { "name": "furkanevin" },
+  "repository": "https://github.com/furkanevin/game-dev-skills",
+  "license": "MIT",
+  "keywords": ["game-development", "animation", "threejs", "blender"]
+}

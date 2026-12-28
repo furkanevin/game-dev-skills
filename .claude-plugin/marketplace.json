@@ -1,0 +1,12 @@
+{
+  "name": "game-dev-skills",
+  "description": "Game development skills for AI coding agents",
+  "owner": { "name": "furkanevin" },
+  "plugins": [
+    {
+      "name": "game-dev-skills",
+      "source": "./",
+      "description": "Skills that teach AI coding agents how to make games that look and feel right. Starts with character animation."
+    }
+  ]
+}
