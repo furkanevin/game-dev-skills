@@ -13,6 +13,15 @@ What does this character want? Who are they watching? What just changed? If the 
 - **Blink:** closes fast, opens slowly, lids fully meet. About 3 frames closing, 1 held, 5 opening; every 2–7 s, irregular. Large gaze shifts and emotion changes trigger blinks. Afraid or aiming people blink less, nervous ones more.
 - Listeners look away for about 1 s every 7 s; speakers for about 2 s every 5 s (S).
 - Without a point of light in the eye the gaze looks dead. It is the cheapest sign of life.
+- **Jump length:** bigger jumps last longer, almost in a straight line (S). Start with 21 ms + 2.2 ms per degree (common textbook values, not checked here). Never ease a glance over 200 ms.
+- **Fixation is not still.** Add a tremor of about 0.1–0.2° and a small new jump of 1–3° every 0.5–2 s around the same target.
+- **Head follows late:** the head takes 20–30% of a small glance with a soft spring of 0.3–0.5 s, while the eyes turn back to stay on the target.
+- **Blink curve:** closing is roughly 40–47% faster than opening (S); opening starts fast and ends slowly. Heavy or old characters blink slower. Lids rotate about the centre of the eyeball; they do not slide.
+- **Pupil:** one slow value, 0.8–1.25 of rest. Smaller for suspicion, anger and bright light; larger for fear, interest and darkness. It moves over 0.3–1 s, never in one frame.
+- **Mood is an offset** on both lids, kept through blinks and gaze. Lower lids rising sells suspicion and real smiles more than the brows do.
+- **Drawn or clay faces:** hold each eye and lid pose for 2–6 frames and *swap* it. Redraw the edge of the iris a few times a second and keep the background steady. In one measured clay-style trailer the faces changed about six times a second while the picture ran at 60. If everything boils all the time, the eye cannot find the expression.
+- Animals: use their own signs of life. A frog's throat pumps, a horse's ears turn, a lizard blinks from below.
+- What the model must provide: the character skill, `eyes-and-mouth.md`.
 
 ## Emotion
 Parts do not move together. Start frames: eyes 0–3, brows 2–5, jaw 3–6, lips 4–12, head and shoulders 4–10.

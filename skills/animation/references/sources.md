@@ -38,6 +38,18 @@ Checked 2026-12-28. Licences and prices change; open the official page before us
 
 Very specific two-person moves, such as hitting someone with a prop, rarely exist as ready clips. Make them from video or by hand.
 
+## Tools made for agents
+Pages read on 28 December 2026; **none tried here**. Try one on a copy, with one hard move, before relying on it.
+
+| Tool | Good for | Limits |
+|---|---|---|
+| [Handcraft](https://github.com/kevintngo/handcraft) | hands and handled objects, see [hands.md](hands.md) | MIT; refit to your hand |
+| [conceptual-smooth-rigging](https://github.com/gokayfem/conceptual-smooth-rigging) | Blender rigging workflow: joints that pinch or lose width, twist along the arm, hands and feet that stay on moving supports. Its deformation page is worth reading | no clear licence for the repository (its bundled add-on is GPL-3.0): read and learn, do not copy files into a game |
+| [gait-motion](https://github.com/na-bey/gait-motion) | walk, jog and the change between them on 27 joints, as BVH, plus foot-contact tables. Small and readable | MIT; no body or style, instructions in Japanese; useful as a skeleton to learn from, not as a finished walk |
+| [Scenario skills](https://github.com/scenario-labs/skills) | paid AI generation driven from Blender and engines | needs an account and credits: ask first |
+
+Ideas from them that hold without the tools: finish the **hardest 4–8 seconds first**; show the same motion from a second, revealing angle; repair on a copy; test the worst neighbouring frames, not only the reported one.
+
 ## Last resort
 If two good takes still do not work, hire a freelance animator. Ask for the source file, a clip with all bones baked, and written commercial rights. Spending money is the user's decision.
 

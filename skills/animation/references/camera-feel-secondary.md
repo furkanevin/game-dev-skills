@@ -49,7 +49,8 @@ Bake what the player cannot affect, use cheap springs for what reacts, and use t
 | Coat hem | 1–2 | 0.5–0.7 | 3–5 |
 
 - Solve springs at a fixed 60 Hz step, clamp `dt` and reset on teleport. Otherwise they explode after returning to the tab.
-- **Cloth and hair:** painted or rigid first, then 2–4 spring bones. Full cloth simulation only for one showpiece.
+- **Cloth folds from the pose** (elbow, armpit, waist) are not springs: joint-angle-driven shapes, see the character skill, `form.md`, "Clothes in motion". Springs move only the free ends.
+- **Cloth and hair:** painted or rigid first, then 2–4 spring bones, 4–8 around a wide hem. Full cloth simulation only for one showpiece.
 - **Liquid:** the surface stays level with the world and springs with the glass's acceleration (15–20° at most).
 - **Banknote:** strip with 3–5 bones, sways and falls at 0.3–1 m/s. **Card:** 1–2 bend bones, slides 100–300 ms on landing. **Coin:** 1–2 bounces, then a quickening wobble.
 - **Lamp:** swing period 2π√(L/g), about 2 s for 1 metre. It carries its light with it.

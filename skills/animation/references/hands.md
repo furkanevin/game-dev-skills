@@ -26,6 +26,24 @@ In close-up, the hand is half the character. Frames at 30 fps. **S** = sourced; 
 - Spread forearm twist: hand 100%, helper bone near the wrist 60%, middle one 33%. With one helper bone, 50%. Otherwise the forearm pinches like a sweet wrapper.
 - Bending one finger drags its neighbour: a lot between ring and little, a little for the index.
 
+## Ready hand motion worth trying first
+[Handcraft](https://github.com/kevintngo/handcraft) (MIT, plus a notice for three.js; [viewer](https://kevintngo.github.io/handcraft/)): 64 hand motions at 60 fps, each with either hand leading, as GLB, Blender 5.2 and Unreal 5.9 files. Groups: presence, signals, dexterity, touch, grips, manipulation, climbing, exchange. **Read on 28 December 2026, not tried here.** Why it is useful:
+- It can export a **finger layer only**, so your own arm motion stays.
+- Contact is included: catch, close and load frames, slight fingertip flattening, props on their own bones.
+- `catalog.json` lists contact windows and events to line up sound and props.
+
+Cautions: refit fingers to your hand size and prop thickness; four-fingered and animal hands need remapping; the Blender files need 5.2, so use the GLB in older versions; fingertip pressure is stored in the scale of the last finger bones, so a bone-axis change must carry it over. Look for the right clip there before making a grip, card, cup, rope or pen motion from zero.
+
+**Which clip** (names from its `catalog.json`; frames at 60 fps): `Cup` = palm around a ball, holds at 74–131; `Handle` = closed grip on a bar, 63–85, for a mug handle or tool; `Rail` = wrap a thick rail; `Loop` = hook a ring; `Case` = lift by a handle; `Line`, `Feed` = rope; `Pinch`, `Card`, `Token`, `Stylus`, `Dial`, `Toss`, `Catch`. There is no drinking-glass clip: start a glass from `Cup` or `Handle` and refit.
+
+**How to use one** (steps follow from its files, not yet run here):
+1. In the viewer choose the clip and hand, then **Export clip → Finger layer**. Import the GLB in Blender.
+2. Go to a frame inside the hold window. Write a map: their finger bones → yours, three per finger.
+3. For each bone copy the rotation **relative to its rest pose**, not the raw rotation; correct for different bone axes. Bend must stay in the hinge plane.
+4. Put the cup in the palm, open all fingers about 10°, then close joint by joint, base first, until each pad touches. Refit the thumb last: opposite the middle finger on a glass, on top of the handle on a mug.
+5. Measure pads against the cup: distance from skin point to the nearest cup surface, minus when inside. Aim for −1 to +3 mm. The 15 mm tolerance elsewhere in this skill is for reaching the object, not for the finished grip.
+6. Save it as a one-frame pose, stored relative to the cup, and look from the game camera, the palm and the back.
+
 ## Resting poses
 - **Relaxed:** base/middle: index 20/30, middle 28/40, ring 35/48, little 40/55. End joints are 2/3 of the middle joint.
 - **On a table:** heel of the hand and 2–4 fingertips touch, one finger slightly raised. When leaning, the wrist extends 10–25° and the shoulder lifts a little.

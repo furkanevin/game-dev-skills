@@ -6,13 +6,50 @@ An AI agent can write a character controller in a minute. It can also give you s
 
 They are written for small teams and solo developers.
 
+## What it produces
+
+### Character: from a concept picture to a model in the engine
+
+![Left: the concept painting of an old toad ticket inspector in a navy coat. Right: the finished real-time model in three.js, whole body and face](docs/media/character-concept-vs-game.jpg)
+
+*Left: the approved concept, made with an image generator. Right: the real-time model in three.js, not a paint-over. Built entirely by script: 44 000 triangles, 2k textures, 54 bones, a 4.5 MB file.*
+
+![The toad inspector standing, showing his ticket punch, bending and twisting, and walking, while he blinks and the coat folds](docs/media/character-in-motion.gif)
+
+*Test poses in the engine. Blinking, gaze, coat folds and the swinging hem are calculated live. These are poses for checking the model, not finished animation. [Video](docs/media/character-in-motion.mp4)*
+
+What still falls short: the shoulder and sleeve joint, thick cloth in motion and tool detail. The person who asked for it gave it about 7.5 out of 10.
+
+### Animation: the same clip in Blender and in the game
+
+![Three synced views of a man smashing a bottle on a card table: plain in Blender, in the game from the side, and as the player sees it](docs/media/animation-blender-vs-game.gif)
+
+*Same clip, same camera, same frame. If the game version differs from Blender, something in the export or the game code is damaging the clip. The skill has the agent check exactly this. [Video](docs/media/animation-blender-vs-game.mp4)*
+
+<sub>The bottle scene uses ready-made characters, so it shows the motion, not our modelling. Man: [Einar](https://studio.blender.org/characters/einar/) by Blender Studio, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), changed for the game. Other people and arms: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT.</sub>
+
 ## Skills
 
 | Skill | What it covers | Status |
 |---|---|---|
+| [**character**](skills/character/SKILL.md) | How a character looks: idea and unity, personality, cast, 23 styles, form, living eyes and mouth, clothes that fold and lag, materials, AI and scripted making, rig readiness, review | First version |
 | [**animation**](skills/animation/SKILL.md) | Walking, combat, objects, hands, face and acting, creatures, camera and hit feel, secondary motion, export from Blender to three.js, review | First version |
 
 New skills are added after they have been needed in real work, not before. Lighting and environment is the likely next one.
+
+## How the character skill works
+
+It starts from one claim: a character is good when body, face, clothes, material, motion and world give the same answer to "who is this?". An odd hat is not an idea.
+
+1. **Read the game**, then fill in a short unity sheet. Costume items come last and each needs a *because*.
+2. **Learn from references by function**, with a counter-example, instead of copying the visible feature.
+3. **Choose style and route** by camera, tone and what the team can finish.
+4. **Grey first.** No colour until posture and silhouette carry the attitude.
+5. **Finish in the engine**, bend it, and look at it in the real scene.
+6. **Measure, do not guess.** A script lays the render over the drawing and says how far each edge and landmark is off.
+7. **Inspect without a fault list.** A script checks every pair of parts in every pose, compares the game model with its source, and compares it with the concept by region. Each finding is fixed or explained.
+8. **Make the face and clothes able to live.** Eyes with depth, lids and a gaze; cloth that folds from joint angles instead of stretching like rubber.
+9. **Review by someone who did not build it.** The lowest score decides.
 
 ## How the animation skill works
 
@@ -47,7 +84,7 @@ Clone the repository, then copy the skill folder to where your agent looks for s
 
 ```bash
 git clone https://github.com/furkanevin/game-dev-skills.git
-cp -r game-dev-skills/skills/animation ~/.claude/skills/
+cp -r game-dev-skills/skills/* ~/.claude/skills/
 ```
 
 For another agent, replace `~/.claude/skills/` with its skill folder.
@@ -55,6 +92,14 @@ For another agent, replace `~/.claude/skills/` with its skill folder.
 ## Use
 
 Describe the problem in your own words. The skill loads when the request matches.
+
+```text
+Design the four players of my night-bus card game. They should feel like one cast.
+```
+
+```text
+This model looks AI-made and does not fit the game. Find out why.
+```
 
 ```text
 The character's feet slide when he walks. Fix it.
@@ -75,15 +120,18 @@ In Claude Code you can also call it directly: `/game-dev-skills:animation` if yo
 ```text
 skills/animation/
 ├── SKILL.md          the workflow and the frame-by-frame questions
-└── references/       one file per topic, opened only when needed
-    └── research/     long reports with source links
+├── references/       one file per topic, opened only when needed
+│   └── research/     long reports with source links
+└── scripts/          small checking tools (character skill only)
 ```
 
 The agent reads the short `SKILL.md` first and opens only the topic it needs, so a large skill does not fill its context.
 
 ## How far to trust it
 
-- The workflow, export, contact and review parts grew out of fixing real animation problems in a browser game.
+- The character skill was tried once from idea to three.js, on one stylised creature in a coat, built entirely by script. That run added the bend-test faults, the surface-direction check and the distance-field route. A person then found visible faults that the first review had missed, which led to the general inspection method and its script. The script was also tried on a plain figure broken in five different ways. Other styles come from research and have not been tested.
+- Another AI agent, which had never seen the skills, was asked to solve seven tasks from the text alone and to list every guess it had to make. The gaps it found were filled.
+- The animation workflow, export, contact and review parts grew out of fixing real animation problems in a browser game.
 - The walking, combat, face, creature and production parts come from research and **have not been tested in a game yet**.
 - Numbers marked **S** have a source. The others are starting values. Try them on a clip you know is good before you rely on them.
 - The research reports state whether each claim was read on the page, seen only in a search summary, or is a judgement.
@@ -103,4 +151,4 @@ Please keep project names and personal details out of the skills.
 
 ## Licence
 
-[MIT](LICENSE). Linked tools, clips and papers have their own licences.
+[MIT](LICENSE). The bottle scene pictures contain third-party characters under their own licences, named above. Linked tools, clips and papers have their own licences.

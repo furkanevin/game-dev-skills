@@ -28,7 +28,7 @@ If a contact needs more than about 15 cm or 20° of correction, bake a new clip.
 ## Frame order
 1. Return the bones changed by IK to the clip pose.
 2. Advance attacker and victim from **one clock**.
-3. Add breathing and gaze; fade them to zero on bones owned by the hero clip.
+3. Add breathing and body-level gaze (chest, neck; the eyes themselves come last, after IK, as in [systems.md](systems.md)); fade them to zero on bones owned by the hero clip.
 4. Update world matrices.
 5. Correct contacts: foot, pelvis, hand. Place the hand again **after** the second body has moved, or it lags one frame.
 6. Attach the prop, fire events, render.
