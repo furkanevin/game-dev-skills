@@ -36,6 +36,20 @@ Decide direction, strength and gust length **once** and let every system read th
 | Sound | Rises with the gust, a little before the big trees answer |
 | Behind walls | Calm. Shelter is what makes wind believable |
 
+### Same wind is not yet the same strength
+All parts can read one wind value and still look as if they stood in different weather: trees in a storm, grass and flag in a breeze. This happens when the amount of movement was chosen separately for each kind. The wind is shared, the **answer** is not matched. (Seen by a viewer in our own wind test, where the code did share one wind.)
+
+Choose the strength in words first, then set every kind to that row (after the Beaufort scale, shortened):
+
+| Wind | Grass | Leaves, twigs | Branches, trunk | Flag, cloth | Smoke |
+|---|---|---|---|---|---|
+| Light | Tips tremble | Rustle | Still | Hangs, lifts now and then | Leans |
+| Gentle | Waves cross the field | Move all the time | Still | A light flag stands out | Lies over |
+| Fresh | Bends deep | Pale undersides show | Branches move, small trees sway | Pulled tight, beats | Torn off close to the source |
+| Strong | Pressed down | Stream in one direction | Large branches, then whole trees | Flutters hard, pulls at its rope | Hardly visible, flat |
+
+**Test:** cover everything except one kind and ask how strong the wind is; repeat for each kind. All answers must name the same row. **Repair** the kind that stands out, not the wind. Light things may never look calmer than heavy ones in the same gust, unless they stand in shelter that can be seen.
+
 ### One gust, step by step
 Three different times make a gust believable: when the air **arrives**, how fast a thing **gives way**, how long it **swings on** afterwards. Same time for all: one machine. Random times: no direction.
 1. **Rest.** Permanent lean of a coast tree and sag of a rope stay; they are growth and weight, not wind.
