@@ -34,8 +34,9 @@ What still falls short: the shoulder and sleeve joint, thick cloth in motion and
 |---|---|---|
 | [**character**](skills/character/SKILL.md) | How a character looks: idea and unity, personality, cast, 23 styles, form, living eyes and mouth, clothes that fold and lag, materials, AI and scripted making, rig readiness, review | First version |
 | [**animation**](skills/animation/SKILL.md) | Walking, combat, objects, hands, face and acting, creatures, camera and hit feel, secondary motion, export from Blender to three.js, review | First version |
+| [**environment**](skills/environment/SKILL.md) | How a place looks and feels: idea, layout, scale, modelling trees, ground, rock, water, props and buildings, light, wind and movement, what causes a feeling (fear, liminal, home, island and more), styles, speed, review | First version, least tested |
 
-New skills are added after they have been needed in real work, not before. Lighting and environment is the likely next one.
+New skills are added after they have been needed in real work, not before. Visual effects (fire, smoke, rain) is the likely next one.
 
 ## How the character skill works
 
@@ -50,6 +51,19 @@ It starts from one claim: a character is good when body, face, clothes, material
 7. **Inspect without a fault list.** A script checks every pair of parts in every pose, compares the game model with its source, and compares it with the concept by region. Each finding is fixed or explained.
 8. **Make the face and clothes able to live.** Eyes with depth, lids and a gaze; cloth that folds from joint angles instead of stretching like rubber.
 9. **Review by someone who did not build it.** The lowest score decides.
+
+## How the environment skill works
+
+It starts from two claims: a place is good when walls, wear, light, weather and people are consequences of the same few facts, and a feeling is the answer the place gives to a question the player asks without noticing.
+
+1. **Find the idea** and the question: what can reach me? may I rest here? why is nobody here?
+2. **Grey boxes with the main light and the wind.** Size, route and movement are judged before any detail.
+3. **Model from how things grow, are made and break.** Trees from twig order, props from use, cliffs from their layers.
+4. **One finished corner in the engine,** then build outward.
+5. **Light in order,** with one picture per step.
+6. **Turn doubts into maps.** Scripts show movement between frames, where the eye lands, light steps and colour veils, and the difference from the concept.
+7. **Inspect without a fault list.** Scripts look for floating, sunk, oversized and repeated objects.
+8. **Test the feeling,** by taking its supposed cause away.
 
 ## How the animation skill works
 
@@ -122,7 +136,7 @@ skills/animation/
 ├── SKILL.md          the workflow and the frame-by-frame questions
 ├── references/       one file per topic, opened only when needed
 │   └── research/     long reports with source links
-└── scripts/          small checking tools (character skill only)
+└── scripts/          small checking tools (character and environment skills)
 ```
 
 The agent reads the short `SKILL.md` first and opens only the topic it needs, so a large skill does not fill its context.
@@ -132,6 +146,7 @@ The agent reads the short `SKILL.md` first and opens only the topic it needs, so
 - The character skill was tried once from idea to three.js, on one stylised creature in a coat, built entirely by script. That run added the bend-test faults, the surface-direction check and the distance-field route. A person then found visible faults that the first review had missed, which led to the general inspection method and its script. The script was also tried on a plain figure broken in five different ways. Other styles come from research and have not been tested.
 - Another AI agent, which had never seen the skills, was asked to solve seven tasks from the text alone and to list every guess it had to make. The gaps it found were filled.
 - The animation workflow, export, contact and review parts grew out of fixing real animation problems in a browser game.
+- The environment skill was used to build two trial scenes, a ticket hall and a headland. A person who walked through them liked the ideas, the wet floor and the steam, and found the 3D models very poor, the hall not warm because its door stood open, and the trees dead in the wind. The parts on modelling, wind and feelings were written after that from research and **have not been tried in a scene yet**. The checking tools were tried on those scenes; outdoors they still give false alarms.
 - The walking, combat, face, creature and production parts come from research and **have not been tested in a game yet**.
 - Numbers marked **S** have a source. The others are starting values. Try them on a clip you know is good before you rely on them.
 - The research reports state whether each claim was read on the page, seen only in a search summary, or is a judgement.
