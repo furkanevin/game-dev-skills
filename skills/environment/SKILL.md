@@ -31,6 +31,7 @@ Open only what the task needs. `unity.md`, `alive.md`, `inspection.md` and `chec
 | Conditions of a feeling, wind, movement, reactions | [alive.md](references/alive.md) |
 | Light: order of work, direction, exposure, colour, people in light | [light.md](references/light.md) |
 | Starting values for 37 places and for moods | [light-recipes.md](references/light-recipes.md) |
+| What carries well-loved places; how tiny teams reach it | [loved-places.md](references/loved-places.md) |
 | Choose and hold a style, retro, pixel, 2D | [styles.md](references/styles.md) |
 | Colour pipeline, shadows, baking, reflections, export | [engine.md](references/engine.md) |
 | Speed, quality levels, memory | [performance.md](references/performance.md) |

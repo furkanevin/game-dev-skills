@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+DEFAULT_REPEAT_TOL = 0.05
+
 def rgb(p):
     return np.asarray(Image.open(p).convert('RGB'))
 
@@ -44,14 +46,17 @@ def stats(a,y,m):
                 crushed=float((v.max(1)<=2).mean()),
                 histogram=np.bincount(np.asarray(gray(y[m][None,:])).ravel(),minlength=256).tolist())
 
-def blob(y,m):
-    # Score four-connected extreme components by integrated deviation.
-    base=np.median(y)
+def blob(y,m,exclude=None):
+    # Score four-connected extreme components by integrated deviation, ignoring background (e.g. sky).
+    valid=~exclude if exclude is not None else np.ones_like(y,bool)
+    if not valid.any():return {}
+    base=float(np.median(y[valid]))
     h,w=y.shape
     extreme=np.abs(y-base)
+    thresh=max(.01,float(np.quantile(extreme[valid],.7)))
     scores=[]
     for sign in [1,-1]:
-        mask=(y-base)*sign>max(.01,float(np.quantile(extreme,.7)))
+        mask=valid&((y-base)*sign>thresh)
         for i,j in zip(*mask.nonzero()):
             if not mask[i,j]:continue
             pending=[(i,j)];mask[i,j]=False
@@ -80,14 +85,30 @@ def bands(a):
         if len(ok)>=3:count+=int((ok[2:]&ok[1:-1]&ok[:-2]).any())
     return count
 
-def review(p,baseline,reference):
+def review(p,baseline,reference,repeat_tol=DEFAULT_REPEAT_TOL):
     meta=json.loads((p/'meta.json').read_text())
     a=rgb(p/'final.png');y=lum(a);h,w=y.shape
     flags=list(dict.fromkeys(meta['issues']))
-    results={'questions':flags,'regions':{},'repeat':meta['repeatDelta']}
-    if meta['repeatDelta'] or not meta['referencesRestored']:flags.append('Did state or history change during capture?')
+    rep=float(meta.get('repeatDelta',0.0))
+    restored=bool(meta.get('referencesRestored',True))
+    results={'questions':flags,'regions':{},'repeat':rep,'repeatTolerance':repeat_tol,'referencesRestored':restored}
+    if rep>repeat_tol or not restored:
+        note=f'mean RGB diff {rep:.4f}/255, tolerance {repeat_tol:.2f}/255'
+        if not restored:note+='; scene references not restored'
+        flags.append(f'Did state or history change during capture? ({note})')
+    sky_file=p/'sky.png'
+    sky=(rgb(sky_file)[:,:,0]>127) if sky_file.exists() else np.zeros_like(y,bool)
+    results['sky']=dict(pixels=int(sky.sum()),fraction=float(sky.mean()),
+                        medianY=float(np.median(y[sky])) if sky.any() else None)
+    cam_subs=meta.get('cameraSubjects')
+    sub_meta=meta.get('subjects') or {}
     masks={'frame':np.ones_like(y,bool)}
-    for f in sorted(p.glob('id-*.png')):masks[f.stem[3:]]=rgb(f)[:,:,0]>127
+    if cam_subs is not None:
+        for name in cam_subs:
+            f=p/f'id-{name}.png'
+            masks[name]=(rgb(f)[:,:,0]>127) if f.exists() else np.zeros_like(y,bool)
+    else:
+        for f in sorted(p.glob('id-*.png')):masks[f.stem[3:]]=rgb(f)[:,:,0]>127
     comparisons={}
     for label,src in [('before',baseline),('reference',reference)]:
         if not src:continue
@@ -108,16 +129,25 @@ def review(p,baseline,reference):
     blur=Image.fromarray(y).resize((160,max(1,round(160*h/w))),Image.Resampling.BILINEAR)
     small=np.asarray(blur)
     blurred=np.asarray(image(small*255).filter(ImageFilter.GaussianBlur(max(1,h*.01*160/w))))/255
+    sky_small=(np.asarray(image(sky*255).resize(blur.size,Image.Resampling.BOX))>127) if sky.any() else None
     thumb=gray(blurred).convert('RGB')
     edges=a.copy()
     for name,m in masks.items():
         data=results['regions'][name]=stats(a,y,m)
         if not m.any():
+            info=sub_meta.get(name)
+            if cam_subs is None and info is not None and not info.get('inFrame',True):
+                data['outOfFrame']=True
+                continue
             flags.append(f'Is {name} hidden?');continue
         for label,b in comparisons.items():
             data[label]=dict(medianY=float(np.median(b[m])),mae=float(abs(y[m]-b[m]).mean()),
                              delta=float((y[m]-b[m]).mean()))
         if data['clipped']>.01:flags.append(f'Is {name} losing highlight detail?')
+        else:
+            ch_mask=m&~sky if (name=='frame' and sky.any()) else m
+            if ch_mask.any() and float((a[ch_mask].max(1)>=254).mean())>.05:
+                flags.append(f'Is {name} losing highlight detail?')
         if data['crushed']>.05:flags.append(f'Is {name} crushed?')
         if name=='frame':continue
         r=max(1,round(h/240))
@@ -126,6 +156,7 @@ def review(p,baseline,reference):
         # Nearest outward axis at each boundary, clamp image edges.
         contour=m&expand(~m,1)
         weak=np.zeros_like(m);tested=np.zeros_like(m)
+        sky_weak=np.zeros_like(m);sky_tested=np.zeros_like(m)
         for dy,dx in [(1,0),(-1,0),(0,1),(0,-1),(1,1),(-1,-1),(1,-1),(-1,1)]:
             i,j=np.where(contour&~tested)
             def offset(k):
@@ -136,14 +167,46 @@ def review(p,baseline,reference):
             ratios=(np.maximum(inside,outside)+.05)/(np.minimum(inside,outside)+.05)
             weak[i,j]=valid&(ratios<1.5)
             tested[i,j]=valid
+            if sky.any():
+                out_sky=sky[offset(1)]|sky[offset(2*r)]
+                sky_tested[i,j]=valid&out_sky
+                sky_weak[i,j]=valid&out_sky&(ratios<1.5)
         data['weak']=float(weak.sum()/max(1,tested.sum()))
         edges[tested]=[0,220,140];edges[weak]=[255,0,80]
         if data['weak']>1/3:flags.append(f'Does {name} disappear along its contour?')
+        if sky.any():
+            sb=int(sky_tested.sum())
+            data['skyBorder']=sb
+            data['skyWeak']=float(sky_weak.sum()/max(1,sb))
+            if sb>=max(8,0.10*tested.sum()) and data['skyWeak']>1/3:
+                flags.append(f'Can {name} be told apart from the sky? ({data["skyWeak"]:.0%} of sky border below 1.5 contrast)')
         reduced=np.asarray(image(m*255).resize(blur.size,Image.Resampling.BOX))>30
-        win=data['winner']=blob(blurred,reduced)
+        win=data['winner']=blob(blurred,reduced,exclude=sky_small)
         if win and not win['subjectOverlap']:
             ImageDraw.Draw(thumb).rectangle(win['box'],outline='red')
             flags.append(f"Does a {win['kind']} mass outrank {name}?")
+    # Shaded half check by day: use clay.png (uniform 18% grey) on non-sky surfaces so dark paint is not confused with missing fill.
+    surf=~sky
+    clay_file=p/'clay.png'
+    if surf.mean()>=0.15 and clay_file.exists():
+        cy=lum(rgb(clay_file))
+        c_med=float(np.median(cy[surf]))
+        shaded=surf&(cy<=c_med)
+        lit=surf&(cy>c_med)
+        if shaded.any() and lit.any():
+            s_clay=float(np.median(cy[shaded]));l_clay=float(np.median(cy[lit]))
+            s_fin=float(np.median(y[shaded]));l_fin=float(np.median(y[lit]))
+            s_dark=float((a[shaded].max(1)<=12).mean())
+            sky_frac=results['sky']['fraction']
+            sky_y=results['sky']['medianY']
+            is_day=(not meta.get('closed',False)) and (
+                (sky_frac>=0.01 and sky_y is not None and sky_y>=0.12) or
+                (sky_frac<0.01 and l_clay>=0.08 and l_fin>=0.12)
+            )
+            results['shade']=dict(isDay=bool(is_day),shadedFinalY=round(s_fin,5),litFinalY=round(l_fin,5),
+                                  shadedClayY=round(s_clay,5),litClayY=round(l_clay,5),shadedNearBlack=round(s_dark,4))
+            if is_day and l_clay>=0.03 and ((s_clay<0.012 and s_fin<0.008) or s_dark>0.30):
+                flags.append(f'Is the shaded half of the picture nearly black by day? (shaded median Y={s_fin:.4f}, clay shaded Y={s_clay:.4f} vs lit {l_clay:.4f}, {s_dark:.0%} near-black)')
     g=meta['groups']
     if g.get('fill',0)>8*max(g.get('key',1),.1):flags.append('Is fill flattening the key?')
     if meta['closed'] and np.median(y)>.25 and g.get('key',0)>10:flags.append('Is glow washing across the whole interior?')
@@ -208,6 +271,7 @@ def main():
     cli.add_argument('--reference',type=Path,help='Same layout as --before. Current masks define regions')
     cli.add_argument('--frames',type=Path,help='Screen lexically sorted PNGs offline instead of camera folders')
     cli.add_argument('--fps',type=float,help='Constant sequence rate, required with --frames')
+    cli.add_argument('--repeat-tol',type=float,default=DEFAULT_REPEAT_TOL,help=f'Mean RGB diff (0..255) allowed between initial and restored shots, default {DEFAULT_REPEAT_TOL}')
     args=cli.parse_args()
     root=args.frames or args.folder
     if not root:cli.error('Supply a folder or --frames')
@@ -221,7 +285,7 @@ def main():
         results={}
         for meta in sorted(root.rglob('meta.json')):
             p=meta.parent;key=p.relative_to(root).as_posix()
-            data=results[key]=review(p,args.before,args.reference)
+            data=results[key]=review(p,args.before,args.reference,repeat_tol=args.repeat_tol)
             md+=['## '+p.name,'']+['- '+q for q in data['questions']]
             for pic in ['review','groups','before','reference']:
                 if (p/(pic+'.png')).exists():md+=['',f'![{pic}]({key}/{pic}.png)','']

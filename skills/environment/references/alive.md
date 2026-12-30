@@ -20,7 +20,7 @@ A stove does not make a room warm. Warmth is what remains when the cold is kept 
 How each feeling arises, what it is mistaken for and how to test it: [feelings.md](feelings.md).
 
 ## One wind for everything
-Decide direction, strength and gust length **once** and let every system read the same values. A stormy place with still trees is the first thing a visitor notices.
+Decide direction, strength and gust length **once** and let every system read the same values. Same cause does not mean same answer: shelter, corners and height change it locally, and things carried by the wind rise *before* a slope instead of flying through it. A stormy place with still trees is the first thing a visitor notices.
 
 | Part | Answer |
 |---|---|

@@ -84,4 +84,4 @@ The names describe a look, not exact hardware.
 - **One room:** change by use and time. **Open world:** a few strong outlines and different districts.
 
 ## Mixed sources, one style
-Characters, places, effects and UI often come from different hands. Before anything is final, put all in one picture and compare: edge softness, detail per area, darkest and brightest, saturation, shadow colour, outline, resolution. Change the minority. Never cover the difference with grading.
+Characters, places, effects and UI often come from different hands. Before anything is final, put all in one picture and compare: edge softness, detail per area, darkest and brightest, saturation, shadow colour, outline, resolution. Change the minority, unless its difference has a job and stays tied to it (a radio screen with its own grid, a card symbol, a warning). Never cover the difference with grading.

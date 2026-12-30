@@ -17,7 +17,7 @@ Keep a list. Anything without a full line is removed.
 | Source | Reaches | Blocked by | Why it is there | Switches with | Cost | On weak devices |
 |---|---|---|---|---|---|---|
 
-- What glows must light what is near it, tint it, and appear in reflections. What lights must be visible or its opening must be.
+- What glows strongly must light what is near it, tint it, and appear in reflections. Judge at the *receiver*: a tiny pilot lamp far from the wall may leave no trace; a bright sign must. What lights must be visible or its opening must be.
 - Switch it off in your mind: glow, pool, reflection and hum all go together.
 - Cheating is normal: an invisible lamp may strengthen a visible one, from **the same direction and colour**. The fault is a light no viewer can explain.
 
@@ -33,7 +33,7 @@ Do not skip ahead. Each step is looked at alone and kept as a picture.
 7. **Separation**, only where an outline gets lost: rim, lighter background, a little haze. A background change is often better than a rim.
 8. **Visible lamps, glass, reflections.**
 9. **Real materials back**, then exposure again.
-10. **Air**, then effects, then grading, each weak enough that you miss it when it is off but do not notice it when it is on.
+10. **Air**, then effects, then grading, each weak enough that you miss it when it is off but do not notice it when it is on. **Exception:** air or effects that decide route, sight or framing (whiteout, guiding wind, fog that hides the way, a deliberate lens) are the *subject*. Block them out at the very beginning, together with the layout.
 
 ## Direction
 | Main light | Gives | Costs |

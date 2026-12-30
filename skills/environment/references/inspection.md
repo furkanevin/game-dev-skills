@@ -72,5 +72,5 @@ The builder does not grade the place. Give a person or a fresh agent the picture
 
 Write the answers down before discussing. A wrong answer to the second question is a design fault, however beautiful the picture.
 
-## Known weak spots of the place tool
-Outdoors `inspect_scene.py` still asks about things that are right: roof edges that overhang on purpose, foundations sunk into the ground, tour cameras under a hill, a bright sky counted as a competing mass, and the main subject missing from views that were never meant to show it. Check these once, note the reason, and compare later runs with that list. A clean report proves contact and size, not beauty.
+## Known weak spots of the tools
+Outdoors, describe the place first: roofs `overhangs`, foundations `embedded`, the walk area, and which subjects belong to which camera ([checks.md](checks.md)). On our headland this cut the first list from 61 to 26 rows. What stays are mostly plants, stones and stepping stones that touch each other: check them once and note the reason. Steep slopes still need `embedded`. The tools do not ask whether everything lies under one hue; use the light and colour map in [maps.md](maps.md). A clean report proves contact, size and visibility, not beauty.

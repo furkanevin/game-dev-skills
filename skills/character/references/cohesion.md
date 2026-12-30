@@ -30,6 +30,14 @@ Never write "X works because it has Y". Go through five steps:
 4. **Counter-example.** Name or imagine a character with the same feature that fails. What differs? That difference is the lesson.
 5. **Transfer.** Which *function* does our game need, and what would do that job in *our* world? The answer usually looks different from the reference.
 
+### Figure and place share a scale
+From a study of well-loved games ([report](research/liked/liked-characters-and-models.md)); staging advice is ours.
+- **Put the exception on the hero.** ABZU had no animator of its own: one controlled rig for the diver, schools of fish moved by simple material motion and few poses, species reduced to their most telling feature **(S)**. Spend control where someone *decides*, simple motion where many follow.
+- **One approved specimen in the real light.** Each further figure and prop must stand beside it, turn, and lose fine edges at the same distance.
+- **Furniture is a second character.** Compare hand and handle, head and door, seat and knee in the play camera. A small child in a large lamp pool needs no dust to be small.
+- **Low detail is a decision about information.** What may stay open (expression, motive) can be rough; what must be recognised (who, which tool, which side) may not.
+- **In first person the body begins before the mesh:** the noisy winding of the torch, steps, breath and the return of the beam make a body even without visible hands.
+
 ### Worked examples
 These are readings of the visible result, not statements by the studios.
 

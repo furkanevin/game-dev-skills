@@ -7,8 +7,10 @@ JSON keys (all optional, case-sensitive shell globs for selectors):
   assemblies: {"Stool*": ["StoolSeat*", "StoolLeg*"]} groups parts into one object.
   moving: ["Door*", "Drawer*"] marks parts whose contacts or crossings need priority review.
   ranges: {"Chair*": [[0.3, 0.8], [0.3, 0.8], [0.6, 1.2]]} local size after scale.
-  relations: [["Cup*", "rests on", "Tray"], ["Hook", "fixed to", "Wall"]].
+  relations: [["Cup*", "rests on", "Tray"], ["Hook", "fixed to", "Wall"], ["Roof", "overhangs", "Walls"]].
   Also hangs from, grows from, embedded, passes through, moves against. Use one receiver per declaration.
+  Optional 4th item sets a per-relation tolerance in metres, e.g. ["Lining", "embedded", "Wall", 0.03].
+  embed_tolerance: optional default tolerance in metres for "embedded" relations (defaults to --gap).
   feet: {"Chair": [[x, y, z], ...]} optional local support points. text: ["Sign*"].
   texels: {"Wall*": [width, height]} supplies UV texture resolution if unavailable.
   eyes: [[x, y, z], ...], targets: ["Door*"], min_visible: 0.5.
@@ -264,9 +266,20 @@ def first(eye, p):
     return tree.ray_cast(vec(eye), d.normalized(), d.length + .0001)
 
 # Parse declared relations and moving objects.
-VALID_RELS = {'rests on', 'fixed to', 'hangs from', 'grows from', 'embedded', 'passes through', 'moves against'}
+VALID_RELS = {'rests on', 'fixed to', 'hangs from', 'grows from', 'embedded', 'passes through', 'moves against', 'overhangs'}
 relations = {}
-for pat, rel, b in cfg.get('relations', []):
+relation_tols = {}
+for item in cfg.get('relations', []):
+    if len(item) == 3:
+        pat, rel, b = item
+        rtol = None
+    elif len(item) == 4:
+        pat, rel, b, rtol = item
+        rtol = float(rtol)
+        if rtol < 0:
+            parser.error('Negative relation tolerance')
+    else:
+        parser.error('Relation must have 3 or 4 items: ' + str(item))
     if rel not in VALID_RELS:
         parser.error('Unknown relation ' + rel)
     if b not in meshes or not names([pat]):
@@ -274,6 +287,8 @@ for pat, rel, b in cfg.get('relations', []):
         continue
     for a in names([pat]):
         relations[a, b] = rel
+        if rtol is not None:
+            relation_tols[a, b] = rtol
 
 walk_spec = cfg.get('walk', {})
 floor_names = set(names(walk_spec.get('floors', ['Floor*', 'Ground*'])))
@@ -552,20 +567,34 @@ def scan_views():
     targets = names(cfg.get('targets', []))
     if not targets or not eyes:
         skips.append('Target sight needs eyes and matching targets')
+    def is_flush_attachment(blocker, target, hit_pos):
+        if blocker == target or same_assembly(blocker, target):
+            return True
+        if relations.get((blocker, target)) in ('embedded', 'fixed to'):
+            nearest = meshes[target].tree.find_nearest(hit_pos)
+            if nearest[3] is not None and nearest[3] <= 0.15:
+                return True
+        return False
     for eye in eyes:
         for n in targets:
             w = meshes[n]
             pts = w.mid[::max(1, len(w.mid) // 90)]
             hit = Counter()
+            ext_hit = Counter()
+            vis_count = 0
             for p in pts:
                 r = first(eye, p)
                 if r and r[2] is not None:
-                    hit[owners[r[2]]] += 1
-            share = hit[n] / len(pts)
+                    h_name = owners[r[2]]
+                    hit[h_name] += 1
+                    if is_flush_attachment(h_name, n, r[0]):
+                        vis_count += 1
+                    else:
+                        ext_hit[h_name] += 1
+            share = vis_count / len(pts)
             results.append(dict(eye=eye, target=n, samples=len(pts), visible=round(share, 4), hits=dict(hit)))
             if share < cfg.get('min_visible', .5):
-                hit.pop(n, None)
-                blocker = hit.most_common(1)[0][0] if hit else ''
+                blocker = ext_hit.most_common(1)[0][0] if ext_hit else ''
                 issue('sight blocked', n, blocker, f'{share:.1%} from {eye}', meta=dict(eye=list(eye)))
     if not views:
         skips.append('No eyes or walk-side views for visibility and back-face checks')
@@ -636,30 +665,75 @@ def point_visible_from_views(pt, normal, allowed_owners):
 contacts = defaultdict(set)
 
 def check_relations():
+    embed_default = float(cfg.get('embed_tolerance', gap))
     for (a, b), rel in relations.items():
         x, y = meshes[a], meshes[b]
+        rtol = relation_tols.get((a, b))
         if rel in ('rests on', 'grows from'):
             ds = []
+            hs = []
             missing = 0
             for X, Y, Z in x.feet():
                 h = y.hit(X, Y)
                 if h is None:
                     missing += 1
                 else:
+                    hs.append(h)
                     ds.append(Z - h)
             if missing:
                 issue('missed receiver', a, b, f'{missing} samples have no surface below on declared receiver',
                       meta=dict(declared_broken=True))
-            if ds and max(ds) > gap:
-                issue('floating', a, b, f'max gap {max(ds):.4f} m, {len(ds)} hits',
-                      meta=dict(declared_broken=True, float_gap=float(max(ds))))
-            if ds and min(ds) < -gap and rel == 'rests on':
-                issue('sunk', a, b, f'min gap {min(ds):.4f} m',
-                      meta=dict(declared_broken=True, depth_m=float(-min(ds)), rel_depth=float(-min(ds)) / max(x.med_span, 1e-4)))
+            slope_span = (max(hs) - min(hs)) if hs else 0.0
+            if slope_span <= gap:
+                tol = rtol if rtol is not None else gap
+                if ds and max(ds) > tol:
+                    issue('floating', a, b, f'max gap {max(ds):.4f} m, {len(ds)} hits',
+                          meta=dict(declared_broken=True, float_gap=float(max(ds))))
+                if ds and min(ds) < -tol and rel == 'rests on':
+                    issue('sunk', a, b, f'min gap {min(ds):.4f} m',
+                          meta=dict(declared_broken=True, depth_m=float(-min(ds)), rel_depth=float(-min(ds)) / max(x.med_span, 1e-4)))
+            else:
+                # Sloped receiver: keep catching all-feet float or sink, allow rigid seating across modest terrain slope.
+                if ds and min(ds) > gap:
+                    issue('floating', a, b, f'max gap {max(ds):.4f} m (min {min(ds):.4f} m on slope), {len(ds)} hits',
+                          meta=dict(declared_broken=True, float_gap=float(max(ds))))
+                elif ds and max(ds) < -gap and rel == 'rests on':
+                    issue('sunk', a, b, f'min gap {min(ds):.4f} m (max {max(ds):.4f} m on slope)',
+                          meta=dict(declared_broken=True, depth_m=float(-min(ds)), rel_depth=float(-min(ds)) / max(x.med_span, 1e-4)))
+                elif ds:
+                    float_tol = rtol if rtol is not None else (gap + min(slope_span, 0.06))
+                    sink_tol = rtol if rtol is not None else (gap + min(slope_span, 0.08))
+                    if max(ds) > float_tol:
+                        issue('floating', a, b, f'max gap {max(ds):.4f} m (slope {slope_span:.3f} m), {len(ds)} hits',
+                              meta=dict(declared_broken=True, float_gap=float(max(ds))))
+                    if min(ds) < -sink_tol and rel == 'rests on':
+                        issue('sunk', a, b, f'min gap {min(ds):.4f} m (slope {slope_span:.3f} m)',
+                              meta=dict(declared_broken=True, depth_m=float(-min(ds)), rel_depth=float(-min(ds)) / max(x.med_span, 1e-4)))
+        elif rel == 'overhangs':
+            tol = rtol if rtol is not None else gap
+            ov = x.tree.overlap(y.tree)
+            if not ov:
+                pts_x = x.p[::max(1, len(x.p) // 256)]
+                pts_xm = x.mid[::max(1, len(x.mid) // 256)]
+                pts_y = y.p[::max(1, len(y.p) // 256)]
+                pts_ym = y.mid[::max(1, len(y.mid) // 256)]
+                dist = min(
+                    min(y.tree.find_nearest(vec(p))[3] for p in pts_x),
+                    min(y.tree.find_nearest(vec(p))[3] for p in pts_xm),
+                    min(x.tree.find_nearest(vec(p))[3] for p in pts_y),
+                    min(x.tree.find_nearest(vec(p))[3] for p in pts_ym),
+                )
+                if dist > tol:
+                    kind = 'floating' if (x.lo[2] > y.hi[2] - tol or x.c[2] > y.c[2]) else 'detached'
+                    issue(kind, a, b, f'overhangs, nearest distance {dist:.4f} m',
+                          meta=dict(declared_broken=True, float_gap=float(dist)))
+            elif x.hi[2] < y.lo[2] - tol:
+                issue('sunk', a, b, 'overhangs, entirely below receiver', meta=dict(declared_broken=True))
         elif rel in ('fixed to', 'hangs from', 'embedded'):
+            tol = rtol if rtol is not None else (embed_default if rel == 'embedded' else gap)
             dist = min(y.tree.find_nearest(vec(p))[3] for p in x.p)
             dist = min(dist, min(x.tree.find_nearest(vec(p))[3] for p in y.p))
-            if dist > gap and not x.tree.overlap(y.tree) and not (rel == 'embedded' and y.inside(x.c)):
+            if dist > tol and not x.tree.overlap(y.tree) and not (rel == 'embedded' and y.inside(x.c)):
                 issue('detached', a, b, f'{rel}, nearest sampled distance {dist:.4f} m',
                       meta=dict(declared_broken=True, float_gap=float(dist)))
         elif rel == 'moves against':
@@ -1592,23 +1666,62 @@ def render_finding_picture(g, filename):
 # Render tour shots.
 tour = []
 centre = (lo + hi) * 0.5
+ground_candidates = sorted(floor_names) if floor_names else names(['Floor*', 'Ground*', 'Terrain*', 'Hill*'])
+
+def ground_z(x, y):
+    hits = [h for n in ground_candidates if (h := meshes[n].hit(x, y)) is not None]
+    return max(hits) if hits else None
+
+def camera_above_ground(ex, ey, z_init):
+    gz = ground_z(ex, ey)
+    if gz is not None:
+        z = max(z_init, gz + args.height * .9)
+    else:
+        fb = [z_init] + [float(e[2]) for e in eyes]
+        if ground_candidates:
+            fb.append(max(float(meshes[n].hi[2]) for n in ground_candidates) + args.height * .9)
+        z = max(fb)
+    # Lift out from under any upward-facing terrain/hill surface (leaves downward-facing indoor ceilings alone).
+    for _ in range(8):
+        r = tree.ray_cast(Vector((ex, ey, z)), Vector((0.0, 0.0, 1.0)))
+        if r[0] is not None and r[1].z > 0.2:
+            z = float(r[0].z) + args.height * .9
+        else:
+            break
+    return np.array([ex, ey, z], float)
+
 def shot(name, eye, aim):
     if np.linalg.norm(np.array(eye) - aim) < .01:
         return
     picture(name + '.png', eye, aim)
     tour.append(dict(image=name + '.png', eye=np.array(eye).tolist(), aim=np.array(aim).tolist()))
 
-shot('top', centre + [0, 0, max((hi[0] - lo[0]) * .59, (hi[1] - lo[1]) * .93) + (hi[2] - lo[2]) * .5], centre)
+if walk_spec.get('bounds'):
+    tx0, ty0, tx1, ty1 = [float(v) for v in walk_spec['bounds']]
+    cx, cy = (tx0 + tx1) * 0.5, (ty0 + ty1) * 0.5
+    cgz = ground_z(cx, cy)
+    tour_centre = np.array([cx, cy, (cgz + args.height * .8) if cgz is not None else centre[2]], float)
+else:
+    tx0, ty0, tx1, ty1 = float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])
+    tour_centre = centre
+
+if walk_spec.get('bounds') and (hi[0] - lo[0] > 2.5 * (tx1 - tx0) or hi[1] - lo[1] > 2.5 * (ty1 - ty0)):
+    top_z = max(float(hi[2]) + 1.0, float(tour_centre[2]) + max((tx1 - tx0) * .65, (ty1 - ty0) * 1.0))
+    shot('top', np.array([tour_centre[0], tour_centre[1], top_z]), tour_centre)
+else:
+    shot('top', centre + [0, 0, max((hi[0] - lo[0]) * .59, (hi[1] - lo[1]) * .93) + (hi[2] - lo[2]) * .5], centre)
 for i, eye in enumerate(eyes):
-    shot('eye' + str(i), eye, centre)
+    shot('eye' + str(i), eye, tour_centre)
 for i, p in enumerate(points):
     k = min(i * max(1, len(path) // 4) + 3, len(path) - 1)
     d = path[k] - p if k < len(path) and np.linalg.norm(path[k] - p) > .01 else np.array([0, 1, 0])
     shot('walk' + str(i), p, p + d)
     shot('reverse' + str(i), p, p - d)
 for i, (x, y) in enumerate([(0, 0), (0, 1), (1, 0), (1, 1)]):
-    eye = np.array([lo[0] + (.1 + .8 * x) * (hi[0] - lo[0]), lo[1] + (.1 + .8 * y) * (hi[1] - lo[1]), lo[2] + args.height * .9])
-    shot('corner' + str(i), eye, centre)
+    ex = tx0 + (.1 + .8 * x) * (tx1 - tx0)
+    ey = ty0 + (.1 + .8 * y) * (ty1 - ty0)
+    eye = camera_above_ground(ex, ey, float(lo[2]) + args.height * .9)
+    shot('corner' + str(i), eye, tour_centre)
 
 # Render ONE picture per grouped pattern row ONLY for the first two sections.
 pic_count = 0

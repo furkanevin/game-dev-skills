@@ -4,23 +4,100 @@ import path from 'node:path'
 import http from 'node:http'
 import {spawn} from 'node:child_process'
 import {setTimeout as wait} from 'node:timers/promises'
-const [page='index.html',sizes='640x360',dest='out']=process.argv.slice(2)
-if(page==='--help'){
- console.log('From a trusted local web root: node ../tools/capture.mjs page.html 640x360,800x600 out\nExpose window.lightLabOptions or async window.runLab(). Use CHROME for a custom executable. Output files of the same name are replaced.')
- process.exit()
+
+const rawArgs=process.argv.slice(2)
+let port=0
+const positional=[]
+for(let i=0;i<rawArgs.length;i++){
+ const a=rawArgs[i]
+ if(a==='--help'||a==='-h'){
+  console.log('From a trusted local web root: node ../tools/capture.mjs [--port N] page.html 640x360,800x600 out\nUses a free port by default (--port 0 or omitted). Expose window.lightLabOptions or async window.runLab(). Use CHROME for a custom executable. Output files of the same name are replaced.')
+  process.exit()
+ }
+ if(a==='--port'||a.startsWith('--port=')){
+  const val=a==='--port'?rawArgs[++i]:a.slice(7)
+  if(val===undefined||!/^\d+$/.test(val)||Number(val)>65535){
+   console.error('Invalid --port value (expected integer 0..65535):',val)
+   process.exit(1)
+  }
+  port=Number(val)
+ }else positional.push(a)
 }
-const root=process.cwd(), host='127.0.0.1', port=8874
+const [page='index.html',sizes='640x360',dest='out']=positional
+const root=fs.realpathSync(process.cwd()), host='127.0.0.1'
+const isInsideRoot=p=>{
+ const rel=path.relative(root,p)
+ return rel===''||(!rel.startsWith('..')&&!path.isAbsolute(rel))
+}
+
+// Preflight check: fail clearly when the requested page lies outside the served folder.
+const pagePath=page.split(/[?#]/)[0]
+const pageCandidate=path.resolve(root,pagePath)
+if(path.isAbsolute(pagePath)||!isInsideRoot(pageCandidate)){
+ console.error(`Error: "${page}" is outside the served folder (${root}). Run capture.mjs from a parent folder that contains the page and everything it loads.`)
+ process.exit(1)
+}
+if(fs.existsSync(pageCandidate)){
+ const pageReal=fs.realpathSync(pageCandidate)
+ if(!isInsideRoot(pageReal)){
+  console.error(`Error: "${page}" resolves to "${pageReal}", which is outside the served folder (${root}). Run capture.mjs from a parent folder that contains the page and everything it loads.`)
+  process.exit(1)
+ }
+}
+
+const MIME={
+ '.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css',
+ '.json':'application/json','.wasm':'application/wasm','.svg':'image/svg+xml',
+ '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
+ '.glb':'model/gltf-binary','.gltf':'model/gltf+json'
+}
 const server=http.createServer((req,res)=>{
  try{
-  const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
-  const file=fs.realpathSync(name==='/light_lab.js'?new URL('./light_lab.js',import.meta.url):path.resolve('.'+name))
-  if(name!=='/light_lab.js'&&!file.startsWith(root+path.sep))throw Error()
+  const rawPath=(req.url||'/').split(/[?#]/)[0]
+  const name=decodeURIComponent(rawPath)
+  if(name==='/light_lab.js'){
+   const file=fs.realpathSync(new URL('./light_lab.js',import.meta.url))
+   res.setHeader('Content-Type','text/javascript')
+   res.end(fs.readFileSync(file))
+   return
+  }
+  const candidate=path.resolve(root,'.'+name)
+  if(!isInsideRoot(candidate)){
+   const msg=`Blocked: "${rawPath}" is outside the served folder (${root}). Run capture.mjs from a parent folder that contains the page and everything it loads.`
+   console.error(msg)
+   res.writeHead(403,{'Content-Type':'text/plain'}).end(msg)
+   return
+  }
+  if(!fs.existsSync(candidate)){
+   const parentCand=path.resolve(root,'..','.'+name)
+   if(parentCand!==candidate&&fs.existsSync(parentCand)){
+    const msg=`Missing "${rawPath}" in served folder (${root}), found in parent folder (${path.dirname(root)}). Run capture.mjs from the folder that contains the page and everything it loads.`
+    console.error(msg)
+    res.writeHead(404,{'Content-Type':'text/plain'}).end(msg)
+    return
+   }
+   res.writeHead(404).end();return
+  }
+  const file=fs.realpathSync(candidate)
+  if(!isInsideRoot(file)){
+   const msg=`Blocked: "${rawPath}" resolves outside the served folder (${root}). Run capture.mjs from a parent folder that contains the page and everything it loads.`
+   console.error(msg)
+   res.writeHead(403,{'Content-Type':'text/plain'}).end(msg)
+   return
+  }
   const data=fs.readFileSync(file)
-  res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.wasm':'application/wasm'})[path.extname(file)]||'application/octet-stream')
+  res.setHeader('Content-Type',MIME[path.extname(file).toLowerCase()]||'application/octet-stream')
   res.end(data)
  }catch{res.writeHead(404).end()}
 })
-await new Promise(resolve=>server.listen(port,host,resolve))
+await new Promise((resolve,reject)=>{
+ server.once('error',err=>{
+  if(err.code==='EADDRINUSE')reject(Error(`Port ${port} is already in use on ${host}. Omit --port to pick a free port automatically.`))
+  else reject(err)
+ })
+ server.listen(port,host,resolve)
+})
+const actualPort=server.address().port
 const dir=fs.mkdtempSync(path.join(root,'chrome-'))
 const child=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',
  ['--headless','--use-angle=default','--disable-background-networking','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore',windowsHide:true})
@@ -53,7 +130,7 @@ try{
   if(!/^\d+x\d+$/.test(size))throw Error('Expected WIDTHxHEIGHT')
   const [width,height]=size.split('x').map(Number)
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
-  const url='http://'+host+':'+port+'/'+page+(page.includes('?')?'&':'?')+'labViewport='+size
+  const url='http://'+host+':'+actualPort+'/'+page.replace(/^\/+/,'')+(page.includes('?')?'&':'?')+'labViewport='+size
   await send('Page.navigate',{url})
   await wait(350)
   const r=await send('Runtime.evaluate',{expression:`(async()=>{

@@ -1,9 +1,9 @@
 {
   "name": "game-dev-skills",
-  "description": "Skills that teach AI coding agents how to make games that look and feel right. Covers character design and modelling, character animation, and environments with their light and atmosphere.",
-  "version": "0.3.0",
+  "description": "Skills that teach AI coding agents how to make games that look and feel right. Covers character design and modelling, character animation, environments with their light and atmosphere, and visual effects.",
+  "version": "0.4.0",
   "author": { "name": "furkanevin" },
   "repository": "https://github.com/furkanevin/game-dev-skills",
   "license": "MIT",
-  "keywords": ["game-development", "animation", "character-design", "3d-modeling", "environment-art", "level-design", "lighting", "threejs", "blender"]
+  "keywords": ["game-development", "animation", "character-design", "3d-modeling", "environment-art", "level-design", "lighting", "vfx", "threejs", "blender"]
 }

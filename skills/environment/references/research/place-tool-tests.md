@@ -157,3 +157,10 @@ blender -b --factory-startup --disable-autoexec -t 3 --python-exit-code 1 -P ins
    - **Probably intended, confirm**: lower-confidence overlaps, unnamed floats, or repeated groups to verify once.
    - **Counts only**: undeclared shallow contacts and low-impact items summarized in a table without pictures.
 4. **Inspect `review/report.json` for full detail.** Every individual finding and group member is preserved in JSON with its measurable evidence (`visible`, `screen`, `depth_m`, `rel_depth`, `declared_broken`, `moving`). Fix real faults, declare intended joints, and re-run after every round.
+
+## Outdoor revision
+- Same counts as before on all six older test files, including the 21 planted faults.
+- Headland scene: 61 rows in the first section before; 26 with a description of the place. Four of four faults planted by the builder were found.
+- Separate check by a second reviewer with two other faults: a roof pushed 1.5 m sideways and a crate lifted 0.12 m. Both were found (detached downspout and new crossings for the roof, "floating" for the crate). The roof itself was reported through its neighbours, not by name as misplaced.
+- Light tools, 17 good views: 67 questions before, 30 after. Repeated independently on two pages: questions about hidden subjects outside the picture and about unmeasured state changes were gone.
+- Eleven planted light faults and special cases were found in the end; two were missed in the first run and led to corrected limits, so expect unknown cases to be missed too.
